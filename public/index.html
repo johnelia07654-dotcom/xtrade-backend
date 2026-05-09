@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Xtrade — Digital Trading Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#04070f;--bg2:#080e1c;--surf:#0a1120;--surf2:#0d1628;--border:#172033;--accent:#00e5ff;--accent2:#7c3aed;--green:#00e676;--red:#ff1744;--gold:#ffd600;--text:#e2e8f0;--muted:#4e6380;--muted2:#8097b1;}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);}
+a{text-decoration:none;color:inherit;}
+input,select,textarea{font-family:inherit;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+
+/* ── LAYOUT ── */
+.app{display:flex;height:100vh;overflow:hidden;}
+.sidebar{width:230px;background:var(--surf);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;transition:transform .3s;}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+.topbar{height:58px;background:var(--surf);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;flex-shrink:0;}
+.content{flex:1;overflow-y:auto;padding:24px;}
+.page{display:none;}.page.active{display:block;}
+
+/* ── SIDEBAR ── */
+.sidebar-logo{padding:20px 18px 16px;border-bottom:1px solid var(--border);}
+.logo{display:flex;align-items:center;gap:8px;font-family:'Space Mono',monospace;font-size:18px;font-weight:700;color:var(--accent);}
+.logo-icon{width:30px;height:30px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.user-card{margin:14px 12px;padding:12px;background:rgba(0,229,255,.05);border:1px solid rgba(0,229,255,.12);border-radius:10px;}
+.uc-name{font-size:13px;font-weight:700;}
+.uc-bal{font-family:'Space Mono',monospace;font-size:16px;color:var(--accent);margin-top:4px;}
+.uc-kyc{font-size:10px;color:var(--muted2);margin-top:2px;}
+.nav-sec{padding:6px 10px 2px;}
+.nav-lbl{font-size:9px;font-weight:700;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;padding:0 8px;margin-bottom:4px;display:block;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted2);cursor:pointer;margin-bottom:2px;transition:all .18s;}
+.nav-item:hover{background:rgba(255,255,255,.04);color:var(--text);}
+.nav-item.active{background:rgba(0,229,255,.08);color:var(--accent);border:1px solid rgba(0,229,255,.12);}
+.nav-icon{width:18px;text-align:center;font-size:15px;}
+.sidebar-footer{margin-top:auto;padding:12px 10px;border-top:1px solid var(--border);}
+
+/* ── TOPBAR ── */
+.tb-title{font-size:15px;font-weight:800;}
+.tb-right{display:flex;align-items:center;gap:10px;}
+.btn{padding:8px 18px;border-radius:7px;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;border:none;cursor:pointer;transition:all .18s;letter-spacing:.3px;}
+.btn-primary{background:var(--accent);color:#000;}
+.btn-primary:hover{background:#33eeff;}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--muted2);}
+.btn-outline:hover{border-color:var(--accent);color:var(--text);}
+.btn-green{background:var(--green);color:#000;}
+.btn-green:hover{background:#33ff8d;}
+.btn-red{background:rgba(255,23,68,.12);color:var(--red);border:1px solid rgba(255,23,68,.2);}
+.btn-red:hover{background:rgba(255,23,68,.2);}
+.btn-full{width:100%;padding:13px;}
+.btn:disabled{opacity:.5;cursor:not-allowed;}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1.5s infinite;display:inline-block;margin-right:5px;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── AUTH PAGES ── */
+.auth-wrap{min-height:100vh;display:grid;grid-template-columns:1fr 440px;}
+.auth-left{background:var(--bg2);display:flex;flex-direction:column;justify-content:center;padding:60px;position:relative;overflow:hidden;}
+.auth-left::before{content:'';position:absolute;top:-80px;left:-80px;width:400px;height:400px;background:radial-gradient(circle,rgba(0,229,255,.08),transparent 70%);border-radius:50%;}
+.auth-left::after{content:'';position:absolute;bottom:-60px;right:60px;width:300px;height:300px;background:radial-gradient(circle,rgba(124,58,237,.07),transparent 70%);border-radius:50%;}
+.auth-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.2);border-radius:100px;padding:5px 14px;font-size:11px;color:var(--accent);font-family:'JetBrains Mono',monospace;margin-bottom:28px;width:fit-content;}
+.auth-h1{font-size:52px;font-weight:800;line-height:1.05;letter-spacing:-2px;margin-bottom:18px;}
+.auth-h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.auth-p{font-size:14px;color:var(--muted2);line-height:1.7;max-width:400px;}
+.auth-stats{display:flex;gap:32px;margin-top:36px;}
+.ast-val{font-family:'Space Mono',monospace;font-size:22px;font-weight:700;color:var(--accent);}
+.ast-lbl{font-size:11px;color:var(--muted2);margin-top:3px;}
+.auth-right{background:var(--surf);border-left:1px solid var(--border);display:flex;flex-direction:column;justify-content:center;padding:50px 44px;}
+.auth-right h2{font-size:24px;font-weight:800;margin-bottom:6px;}
+.auth-right p{font-size:13px;color:var(--muted2);margin-bottom:28px;}
+.tab-sw{display:flex;background:var(--bg);border-radius:8px;padding:4px;margin-bottom:24px;}
+.tab-btn{flex:1;padding:8px;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;border:none;background:transparent;color:var(--muted);border-radius:6px;cursor:pointer;transition:all .2s;}
+.tab-btn.active{background:var(--surf2);color:var(--text);}
+
+/* ── FORMS ── */
+.form-group{margin-bottom:16px;}
+.form-group label{display:block;font-size:11px;font-weight:700;color:var(--muted2);letter-spacing:.5px;text-transform:uppercase;margin-bottom:7px;}
+.form-group input,.form-group select,.form-group textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:11px 14px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;outline:none;transition:border-color .2s;}
+.form-group input:focus,.form-group select:focus{border-color:var(--accent);}
+.form-group input::placeholder{color:var(--muted);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+
+/* ── CARDS ── */
+.card{background:var(--surf2);border:1px solid var(--border);border-radius:12px;padding:20px;}
+.card-sm{background:var(--surf2);border:1px solid var(--border);border-radius:10px;padding:14px;}
+.stats-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px;}
+.stat-card{background:var(--surf2);border:1px solid var(--border);border-radius:12px;padding:18px;position:relative;overflow:hidden;}
+.stat-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;}
+.sc1::after{background:linear-gradient(90deg,var(--accent),transparent);}
+.sc2::after{background:linear-gradient(90deg,var(--green),transparent);}
+.sc3::after{background:linear-gradient(90deg,#f59e0b,transparent);}
+.sc4::after{background:linear-gradient(90deg,var(--accent2),transparent);}
+.sc-icon{font-size:22px;margin-bottom:12px;}
+.sc-lbl{font-size:10px;font-weight:700;color:var(--muted2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+.sc-val{font-family:'Space Mono',monospace;font-size:22px;font-weight:700;margin-bottom:4px;}
+.sc-sub{font-size:11px;font-family:'JetBrains Mono',monospace;}
+.up{color:var(--green);}.dn{color:var(--red);}
+
+/* ── TABLE ── */
+.table-card{background:var(--surf2);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:20px;}
+.table-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:10px;}
+.table-title{font-size:14px;font-weight:800;}
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;min-width:600px;}
+thead th{padding:10px 18px;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;text-align:left;background:rgba(0,0,0,.2);border-bottom:1px solid var(--border);}
+tbody td{padding:12px 18px;font-size:12px;border-bottom:1px solid rgba(23,32,51,.6);font-family:'JetBrains Mono',monospace;vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover td{background:rgba(0,229,255,.025);}
+
+/* ── PILLS ── */
+.pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:100px;font-size:10px;font-weight:700;font-family:'Syne',sans-serif;letter-spacing:.3px;}
+.pill-green{background:rgba(0,230,118,.1);color:var(--green);border:1px solid rgba(0,230,118,.2);}
+.pill-red{background:rgba(255,23,68,.1);color:var(--red);border:1px solid rgba(255,23,68,.2);}
+.pill-amber{background:rgba(245,158,11,.1);color:#f59e0b;border:1px solid rgba(245,158,11,.2);}
+.pill-blue{background:rgba(0,229,255,.08);color:var(--accent);border:1px solid rgba(0,229,255,.15);}
+.pill-muted{background:rgba(78,99,128,.15);color:var(--muted2);border:1px solid rgba(78,99,128,.2);}
+
+/* ── MARKET GRID ── */
+.market-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:24px;}
+.market-card{background:var(--surf2);border:1px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;transition:all .2s;}
+.market-card:hover{border-color:var(--accent);transform:translateY(-2px);}
+.mc-sym{font-family:'Space Mono',monospace;font-size:13px;font-weight:700;}
+.mc-name{font-size:11px;color:var(--muted2);margin-top:2px;}
+.mc-price{font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:600;margin:10px 0 4px;}
+.mc-chg{font-size:11px;font-family:'JetBrains Mono',monospace;}
+
+/* ── TRADE PANEL ── */
+.trade-layout{display:grid;grid-template-columns:1fr 300px;gap:16px;}
+.orderbook{background:var(--surf2);border:1px solid var(--border);border-radius:12px;padding:16px;}
+.ob-row{display:flex;justify-content:space-between;padding:3px 0;font-size:11px;font-family:'JetBrains Mono',monospace;position:relative;}
+.ob-bar{position:absolute;top:0;bottom:0;border-radius:2px;opacity:.15;}
+.bs-tabs{display:flex;margin-bottom:16px;}
+.bs-tab{flex:1;padding:10px;border:none;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;}
+.bs-tab.buy{background:rgba(0,230,118,.08);color:var(--green);border:1px solid rgba(0,230,118,.15);border-radius:8px 0 0 8px;}
+.bs-tab.sell{background:rgba(255,23,68,.08);color:var(--red);border:1px solid rgba(255,23,68,.15);border-radius:0 8px 8px 0;}
+.bs-tab.buy.active{background:var(--green);color:#000;}
+.bs-tab.sell.active{background:var(--red);color:#fff;}
+.pct-row{display:flex;gap:6px;margin:10px 0;}
+.pct-btn{flex:1;padding:5px;background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--muted2);font-size:10px;font-family:'JetBrains Mono',monospace;cursor:pointer;transition:all .18s;font-weight:700;}
+.pct-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+/* ── KYC UPLOAD ── */
+.upload-box{border:2px dashed var(--border);border-radius:10px;padding:24px;text-align:center;cursor:pointer;transition:border-color .2s;position:relative;margin-top:8px;}
+.upload-box:hover{border-color:var(--accent);}
+.upload-box input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.upload-box .ub-icon{font-size:28px;margin-bottom:8px;}
+.upload-box .ub-txt{font-size:12px;color:var(--muted2);}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);z-index:500;display:none;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surf);border:1px solid var(--border);border-radius:16px;padding:28px;width:460px;max-width:95vw;max-height:90vh;overflow-y:auto;}
+.modal h3{font-size:18px;font-weight:800;margin-bottom:16px;}
+.modal-actions{display:flex;gap:10px;margin-top:20px;}
+.modal-actions .btn{flex:1;padding:12px;}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--surf2);border-radius:10px;padding:12px 18px;font-size:12px;font-weight:700;z-index:9999;transform:translateY(80px);opacity:0;transition:all .35s;max-width:280px;border:1px solid var(--border);}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.success{color:var(--green);border-color:rgba(0,230,118,.3);}
+.toast.error{color:var(--red);border-color:rgba(255,23,68,.3);}
+.toast.info{color:var(--accent);border-color:rgba(0,229,255,.2);}
+
+/* ── TICKER ── */
+.ticker-bar{height:34px;background:var(--bg2);border-bottom:1px solid var(--border);overflow:hidden;display:flex;align-items:center;}
+.ticker-track{display:flex;gap:44px;animation:ticker 28s linear infinite;white-space:nowrap;}
+.ti-sym{color:var(--accent);font-weight:700;}
+.ti-p{color:var(--text);}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* ── EMPTY STATE ── */
+.empty-state{text-align:center;padding:48px 24px;color:var(--muted2);}
+.empty-state .es-icon{font-size:40px;margin-bottom:12px;}
+.empty-state p{font-size:13px;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .auth-wrap{grid-template-columns:1fr;}
+  .auth-left{display:none;}
+  .stats-row{grid-template-columns:1fr 1fr;}
+  .trade-layout{grid-template-columns:1fr;}
+  .app{flex-direction:column;}
+  .sidebar{width:100%;height:auto;flex-direction:row;overflow-x:auto;}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ AUTH SCREEN ══ -->
+<div id="auth-screen">
+  <div class="auth-wrap">
+    <div class="auth-left">
+      <div class="auth-badge"><div class="live-dot"></div>LIVE TRADING · GLOBAL MARKETS</div>
+      <h1 class="auth-h1">Trade The<br/><span>Digital Future</span><br/>Today.</h1>
+      <p class="auth-p">Experience next-generation crypto &amp; forex trading with real-time data, advanced charts, and lightning-fast execution. Professional tools for every trader.</p>
+      <div class="auth-stats">
+        <div><div class="ast-val">$2.4B+</div><div class="ast-lbl">Volume 24h</div></div>
+        <div><div class="ast-val">180+</div><div class="ast-lbl">Assets</div></div>
+        <div><div class="ast-val">1.2M+</div><div class="ast-lbl">Traders</div></div>
+      </div>
+    </div>
+    <div class="auth-right">
+      <div class="logo" style="margin-bottom:28px;"><div class="logo-icon">⚡</div>XTRADE</div>
+      <h2 id="auth-heading">Welcome Back</h2>
+      <p id="auth-sub">Login to your trading account</p>
+      <div class="tab-sw">
+        <button class="tab-btn active" id="tab-login" onclick="switchTab('login')">Login</button>
+        <button class="tab-btn" id="tab-reg" onclick="switchTab('register')">Register</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div id="login-form">
+        <div class="form-group"><label>Email Address</label><input type="email" id="l-email" placeholder="you@example.com"/></div>
+        <div class="form-group"><label>Password</label><input type="password" id="l-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+        <button class="btn btn-primary btn-full" id="login-btn" onclick="doLogin()">Login to Account</button>
+      </div>
+
+      <!-- REGISTER -->
+      <div id="reg-form" style="display:none">
+        <div class="form-group"><label>Full Name</label><input type="text" id="r-name" placeholder="John Doe"/></div>
+        <div class="form-group"><label>Email Address</label><input type="email" id="r-email" placeholder="you@example.com"/></div>
+        <div class="form-row">
+          <div class="form-group"><label>Phone</label><input type="text" id="r-phone" placeholder="+1 234 567"/></div>
+          <div class="form-group"><label>Country</label><input type="text" id="r-country" placeholder="Singapore"/></div>
+        </div>
+        <div class="form-group"><label>Password (min 8 chars)</label><input type="password" id="r-pass" placeholder="Create password"/></div>
+        <div class="form-group"><label>Referral Code (optional)</label><input type="text" id="r-ref" placeholder="REF123"/></div>
+        <button class="btn btn-primary btn-full" id="reg-btn" onclick="doRegister()">Create Free Account</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP SCREEN ══ -->
+<div id="app-screen" style="display:none">
+  <!-- Ticker -->
+  <div class="ticker-bar"><div class="ticker-track" id="ticker-track"></div></div>
+
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-logo"><div class="logo"><div class="logo-icon">⚡</div>XTRADE</div></div>
+      <div class="user-card" id="user-card">
+        <div class="uc-name" id="uc-name">—</div>
+        <div class="uc-bal" id="uc-bal">$0.00</div>
+        <div class="uc-kyc" id="uc-kyc">KYC: Unverified</div>
+      </div>
+      <div class="nav-sec">
+        <span class="nav-lbl">Menu</span>
+        <div class="nav-item active" onclick="goPage('dashboard')"><span class="nav-icon">📊</span>Dashboard</div>
+        <div class="nav-item" onclick="goPage('markets')"><span class="nav-icon">📈</span>Markets</div>
+        <div class="nav-item" onclick="goPage('trade')"><span class="nav-icon">⚡</span>Trade</div>
+        <div class="nav-item" onclick="goPage('my-trades')"><span class="nav-icon">📋</span>My Trades</div>
+        <div class="nav-item" onclick="goPage('withdrawals')"><span class="nav-icon">⬆️</span>Withdraw</div>
+        <div class="nav-item" onclick="goPage('kyc')"><span class="nav-icon">🪪</span>KYC Verify</div>
+        <div class="nav-item" onclick="goPage('profile')"><span class="nav-icon">👤</span>Profile</div>
+      </div>
+      <div class="sidebar-footer">
+        <div class="nav-item" onclick="logout()"><span class="nav-icon">🔒</span>Logout</div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="main">
+      <div class="topbar">
+        <div class="tb-title" id="topbar-title">Dashboard</div>
+        <div class="tb-right">
+          <span style="font-size:11px;color:var(--green);font-family:'JetBrains Mono',monospace;"><div class="live-dot" style="display:inline-block;"></div>LIVE</span>
+          <button class="btn btn-outline" onclick="refreshBalance()">↻ Refresh</button>
+          <button class="btn btn-outline" onclick="logout()">Logout</button>
+        </div>
+      </div>
+      <div class="content">
+
+        <!-- ── DASHBOARD ── -->
+        <div id="page-dashboard" class="page active">
+          <div class="stats-row">
+            <div class="stat-card sc1"><div class="sc-icon">💰</div><div class="sc-lbl">Balance</div><div class="sc-val" id="db-bal" style="color:var(--accent)">—</div><div class="sc-sub" style="color:var(--muted2)">Available</div></div>
+            <div class="stat-card sc2"><div class="sc-icon">📊</div><div class="sc-lbl">Total Trades</div><div class="sc-val" id="db-trades" style="color:var(--green)">—</div><div class="sc-sub up" id="db-open">— open</div></div>
+            <div class="stat-card sc3"><div class="sc-icon">🏆</div><div class="sc-lbl">Total P&L</div><div class="sc-val" id="db-pnl">—</div><div class="sc-sub" id="db-wr">Win rate —</div></div>
+            <div class="stat-card sc4"><div class="sc-icon">⬆️</div><div class="sc-lbl">Withdrawals</div><div class="sc-val" id="db-wds" style="color:var(--accent2)">—</div><div class="sc-sub" id="db-wpend" style="color:var(--muted2)">— pending</div></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+            <div class="card">
+              <div style="font-size:14px;font-weight:800;margin-bottom:14px;">Quick Actions</div>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <button class="btn btn-primary" onclick="goPage('trade')">⚡ Place New Trade</button>
+                <button class="btn btn-outline" onclick="goPage('withdrawals')">⬆️ Request Withdrawal</button>
+                <button class="btn btn-outline" onclick="goPage('markets')">📈 View Markets</button>
+              </div>
+            </div>
+            <div class="card">
+              <div style="font-size:14px;font-weight:800;margin-bottom:14px;">Account Status</div>
+              <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;font-family:'JetBrains Mono',monospace;">
+                <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted2)">KYC Status</span><span id="st-kyc">—</span></div>
+                <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted2)">Account Status</span><span class="pill pill-green">Active</span></div>
+                <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted2)">Wins / Losses</span><span id="st-wl">— / —</span></div>
+              </div>
+              <div style="margin-top:14px;">
+                <div id="kyc-warn" style="display:none;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);border-radius:8px;padding:10px;font-size:11px;color:#f59e0b;">
+                  ⚠️ Complete KYC verification to enable withdrawals. <span style="cursor:pointer;text-decoration:underline;" onclick="goPage('kyc')">Verify now →</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="table-card">
+            <div class="table-head"><div class="table-title">Recent Transactions</div></div>
+            <div class="tbl-wrap">
+              <table><thead><tr><th>Description</th><th>Amount</th><th>Balance After</th><th>Time</th></tr></thead>
+              <tbody id="recent-tx-body"><tr><td colspan="4" style="text-align:center;color:var(--muted2);padding:24px;">Loading...</td></tr></tbody></table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── MARKETS ── -->
+        <div id="page-markets" class="page">
+          <div style="margin-bottom:16px;">
+            <div style="font-size:20px;font-weight:800;margin-bottom:4px;">Markets</div>
+            <div style="font-size:12px;color:var(--muted2);">Live prices — click any market to trade</div>
+          </div>
+          <div class="market-grid" id="market-grid"><div class="empty-state"><div class="es-icon">📡</div><p>Loading markets...</p></div></div>
+        </div>
+
+        <!-- ── TRADE ── -->
+        <div id="page-trade" class="page">
+          <div style="font-size:20px;font-weight:800;margin-bottom:16px;">Place a Trade</div>
+          <div class="trade-layout">
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                <div>
+                  <div style="font-size:16px;font-weight:800;" id="trade-pair-title">Select a Market</div>
+                  <div style="font-size:12px;color:var(--muted2);margin-top:2px;" id="trade-pair-price"></div>
+                </div>
+                <div class="form-group" style="margin:0;min-width:180px;">
+                  <select id="market-select" onchange="onMarketSelect(this.value)" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;outline:none;width:100%;">
+                    <option value="">— Select Market —</option>
+                  </select>
+                </div>
+              </div>
+              <canvas id="trade-chart" height="180" style="width:100%;display:block;background:var(--bg2);border-radius:8px;margin-bottom:16px;"></canvas>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;">
+                <div><div style="font-size:10px;color:var(--muted2);text-transform:uppercase;letter-spacing:.5px;">Open</div><div id="t-open" style="font-family:'JetBrains Mono',monospace;font-size:13px;margin-top:4px;">—</div></div>
+                <div><div style="font-size:10px;color:var(--muted2);text-transform:uppercase;letter-spacing:.5px;">High</div><div id="t-high" style="font-family:'JetBrains Mono',monospace;font-size:13px;margin-top:4px;color:var(--green)">—</div></div>
+                <div><div style="font-size:10px;color:var(--muted2);text-transform:uppercase;letter-spacing:.5px;">Low</div><div id="t-low" style="font-family:'JetBrains Mono',monospace;font-size:13px;margin-top:4px;color:var(--red)">—</div></div>
+                <div><div style="font-size:10px;color:var(--muted2);text-transform:uppercase;letter-spacing:.5px;">Vol 24h</div><div id="t-vol" style="font-family:'JetBrains Mono',monospace;font-size:13px;margin-top:4px;">—</div></div>
+              </div>
+            </div>
+            <div>
+              <div class="card" style="margin-bottom:14px;">
+                <div class="bs-tabs">
+                  <button class="bs-tab buy active" id="buy-tab" onclick="setTradeSide('buy')">BUY</button>
+                  <button class="bs-tab sell" id="sell-tab" onclick="setTradeSide('sell')">SELL</button>
+                </div>
+                <div class="form-group"><label>Amount (USDT)</label><input type="number" id="trade-amount" placeholder="0.00" min="0" oninput="calcTradeTotal()"/></div>
+                <div class="pct-row">
+                  <button class="pct-btn" onclick="setTradePct(25)">25%</button>
+                  <button class="pct-btn" onclick="setTradePct(50)">50%</button>
+                  <button class="pct-btn" onclick="setTradePct(75)">75%</button>
+                  <button class="pct-btn" onclick="setTradePct(100)">100%</button>
+                </div>
+                <div class="form-group"><label>Duration (minutes, 0=no limit)</label><input type="number" id="trade-duration" placeholder="0" min="0"/></div>
+                <div style="background:var(--bg);border-radius:8px;padding:10px 12px;font-size:11px;font-family:'JetBrains Mono',monospace;margin-bottom:12px;">
+                  <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="color:var(--muted2)">Min Trade</span><span id="t-min">—</span></div>
+                  <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="color:var(--muted2)">Max Trade</span><span id="t-max">—</span></div>
+                  <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted2)">Fee</span><span id="t-fee">—</span></div>
+                </div>
+                <button class="btn btn-full" id="place-trade-btn" onclick="doTrade()" style="background:var(--green);color:#000;font-size:13px;font-weight:800;">BUY — Select Market First</button>
+              </div>
+              <div class="orderbook">
+                <div style="font-size:13px;font-weight:700;margin-bottom:10px;">Order Book</div>
+                <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;"><span>Price</span><span>Qty</span></div>
+                <div id="ob-sell"></div>
+                <div style="text-align:center;padding:6px;font-size:13px;font-weight:700;color:var(--accent);border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:6px 0;font-family:'JetBrains Mono',monospace;" id="ob-mid">—</div>
+                <div id="ob-buy"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── MY TRADES ── -->
+        <div id="page-my-trades" class="page">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+            <div style="font-size:20px;font-weight:800;">My Trades</div>
+            <select id="trade-filter" onchange="loadTrades(this.value)" style="background:var(--surf2);border:1px solid var(--border);border-radius:8px;padding:7px 12px;color:var(--text);font-size:12px;outline:none;">
+              <option value="">All</option><option value="open">Open</option><option value="closed">Closed</option>
+            </select>
+          </div>
+          <div class="table-card">
+            <div class="tbl-wrap">
+              <table><thead><tr><th>Pair</th><th>Side</th><th>Amount</th><th>Entry Price</th><th>P&L</th><th>Outcome</th><th>Status</th><th>Date</th></tr></thead>
+              <tbody id="trades-body"></tbody></table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── WITHDRAWALS ── -->
+        <div id="page-withdrawals" class="page">
+          <div style="font-size:20px;font-weight:800;margin-bottom:16px;">Withdrawal</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div class="card">
+              <div style="font-size:14px;font-weight:800;margin-bottom:16px;">Request Withdrawal</div>
+              <div id="kyc-required-warn" style="display:none;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);border-radius:8px;padding:12px;font-size:12px;color:#f59e0b;margin-bottom:14px;">⚠️ KYC verification required. <span style="cursor:pointer;text-decoration:underline;" onclick="goPage('kyc')">Verify now →</span></div>
+              <div id="wd-form-wrap">
+                <div class="form-group"><label>Asset</label>
+                  <select id="wd-asset">
+                    <option value="USDT">USDT</option><option value="BTC">Bitcoin (BTC)</option><option value="ETH">Ethereum (ETH)</option><option value="BNB">BNB</option>
+                  </select>
+                </div>
+                <div class="form-group"><label>Network</label>
+                  <select id="wd-network"><option value="TRC-20">TRC-20 (TRON)</option><option value="ERC-20">ERC-20 (Ethereum)</option><option value="BEP-20">BEP-20 (BSC)</option></select>
+                </div>
+                <div class="form-group"><label>Wallet Address</label><input type="text" id="wd-wallet" placeholder="Your wallet address"/></div>
+                <div class="form-group"><label>Amount (USDT)</label><input type="number" id="wd-amount" placeholder="0.00" min="0"/>
+                  <div style="font-size:11px;color:var(--muted2);margin-top:6px;">Available: <span id="wd-avail" style="color:var(--accent)">—</span></div>
+                </div>
+                <button class="btn btn-primary btn-full" id="wd-btn" onclick="doWithdraw()">Submit Withdrawal Request</button>
+              </div>
+            </div>
+            <div class="card">
+              <div style="font-size:14px;font-weight:800;margin-bottom:14px;">Withdrawal History</div>
+              <div id="wd-history">Loading...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── KYC ── -->
+        <div id="page-kyc" class="page">
+          <div style="font-size:20px;font-weight:800;margin-bottom:16px;">KYC Verification</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div class="card">
+              <div style="font-size:14px;font-weight:800;margin-bottom:6px;">Submit Documents</div>
+              <p style="font-size:12px;color:var(--muted2);margin-bottom:16px;">Upload your identity documents for verification. Max 5MB per file. JPG/PNG/PDF accepted.</p>
+              <div id="kyc-status-banner" style="display:none;border-radius:8px;padding:12px;font-size:12px;margin-bottom:14px;"></div>
+              <div class="form-group"><label>Document Type</label>
+                <select id="kyc-doctype"><option value="Passport">Passport</option><option value="National ID">National ID</option><option value="Driver License">Driver's License</option></select>
+              </div>
+              <div class="form-group"><label>Document Front <span style="color:var(--red)">*</span></label>
+                <div class="upload-box" id="ub-front"><div class="ub-icon">📄</div><div class="ub-txt">Click to upload front side</div><input type="file" id="f-front" accept=".jpg,.jpeg,.png,.pdf" onchange="onFileChange('ub-front',this)"/></div>
+              </div>
+              <div class="form-group"><label>Document Back</label>
+                <div class="upload-box" id="ub-back"><div class="ub-icon">📄</div><div class="ub-txt">Click to upload back side (optional)</div><input type="file" id="f-back" accept=".jpg,.jpeg,.png,.pdf" onchange="onFileChange('ub-back',this)"/></div>
+              </div>
+              <div class="form-group"><label>Selfie with Document <span style="color:var(--red)">*</span></label>
+                <div class="upload-box" id="ub-selfie"><div class="ub-icon">🤳</div><div class="ub-txt">Click to upload selfie</div><input type="file" id="f-selfie" accept=".jpg,.jpeg,.png" onchange="onFileChange('ub-selfie',this)"/></div>
+              </div>
+              <button class="btn btn-primary btn-full" id="kyc-btn" onclick="doKYC()">Submit for Verification</button>
+            </div>
+            <div class="card">
+              <div style="font-size:14px;font-weight:800;margin-bottom:14px;">KYC Status</div>
+              <div id="kyc-info">Loading...</div>
+              <div style="margin-top:20px;background:var(--bg2);border-radius:8px;padding:14px;">
+                <div style="font-size:12px;font-weight:700;margin-bottom:10px;">Why Verify?</div>
+                <div style="font-size:11px;color:var(--muted2);display:flex;flex-direction:column;gap:6px;">
+                  <div>✅ Enable withdrawal requests</div>
+                  <div>✅ Increase trading limits</div>
+                  <div>✅ Account security protection</div>
+                  <div>⏱️ Review within 24-48 hours</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── PROFILE ── -->
+        <div id="page-profile" class="page">
+          <div style="font-size:20px;font-weight:800;margin-bottom:16px;">Profile Settings</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div class="card">
+              <div style="font-size:14px;font-weight:800;margin-bottom:14px;">Personal Information</div>
+              <div class="form-group"><label>Full Name</label><input type="text" id="p-name"/></div>
+              <div class="form-group"><label>Email</label><input type="email" id="p-email" readonly style="opacity:.6;"/></div>
+              <div class="form-group"><label>Phone</label><input type="text" id="p-phone" placeholder="+1 234 567"/></div>
+              <div class="form-group"><label>Country</label><input type="text" id="p-country" placeholder="Your country"/></div>
+              <button class="btn btn-primary btn-full" id="profile-btn" onclick="doProfile()">Save Changes</button>
+            </div>
+            <div class="card">
+              <div style="font-size:14px;font-weight:800;margin-bottom:14px;">Change Password</div>
+              <div class="form-group"><label>Current Password</label><input type="password" id="cp-curr" placeholder="••••••••"/></div>
+              <div class="form-group"><label>New Password</label><input type="password" id="cp-new" placeholder="Min 8 characters"/></div>
+              <div class="form-group"><label>Confirm New Password</label><input type="password" id="cp-conf" placeholder="Repeat new password"/></div>
+              <button class="btn btn-primary btn-full" id="pass-btn" onclick="doPassword()">Change Password</button>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /content -->
+    </div><!-- /main -->
+  </div><!-- /app -->
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/js/api.js"></script>
+<script>
+// ── STATE ────────────────────────────────────────────────────
+let currentUser   = null;
+let allMarkets    = [];
+let selectedMkt   = null;
+let tradeSide     = 'buy';
+let chartInterval = null;
+
+// ── INIT ─────────────────────────────────────────────────────
+(async () => {
+  const token = localStorage.getItem('xtrade_token');
+  const user  = getUser();
+  if (token && user) {
+    currentUser = user;
+    showApp();
+  }
+})();
+
+function showApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display  = 'block';
+  updateUserCard();
+  loadMarkets();
+  loadDashboard();
+}
+
+// ── AUTH ─────────────────────────────────────────────────────
+function switchTab(t) {
+  const isLogin = t === 'login';
+  document.getElementById('tab-login').classList.toggle('active', isLogin);
+  document.getElementById('tab-reg').classList.toggle('active', !isLogin);
+  document.getElementById('login-form').style.display = isLogin ? '' : 'none';
+  document.getElementById('reg-form').style.display   = isLogin ? 'none' : '';
+  document.getElementById('auth-heading').textContent  = isLogin ? 'Welcome Back' : 'Create Account';
+  document.getElementById('auth-sub').textContent      = isLogin ? 'Login to your trading account' : 'Join 1.2M+ traders worldwide';
+}
+
+async function doLogin() {
+  const btn   = document.getElementById('login-btn');
+  const email = document.getElementById('l-email').value.trim();
+  const pass  = document.getElementById('l-pass').value;
+  if (!email || !pass) return toast('Please fill all fields', 'error');
+  setLoading(btn, true); btn.dataset.label = 'Login to Account';
+  try {
+    const res = await api.login({ email, password: pass });
+    localStorage.setItem('xtrade_token', res.token);
+    saveUser(res.user);
+    currentUser = res.user;
+    toast('Login successful!', 'success');
+    showApp();
+  } catch (e) { toast(e.message, 'error'); }
+  finally { setLoading(btn, false); }
+}
+
+async function doRegister() {
+  const btn = document.getElementById('reg-btn');
+  const d = {
+    name: document.getElementById('r-name').value.trim(),
+    email: document.getElementById('r-email').value.trim(),
+    password: document.getElementById('r-pass').value,
+    phone: document.getElementById('r-phone').value.trim(),
+    country: document.getElementById('r-country').value.trim(),
+    referral_code: document.getElementById('r-ref').value.trim()
+  };
+  if (!d.name || !d.email || !d.password) return toast('Name, email and password required', 'error');
+  setLoading(btn, true); btn.dataset.label = 'Create Free Account';
+  try {
+    const res = await api.register(d);
+    localStorage.setItem('xtrade_token', res.token);
+    saveUser(res.user);
+    currentUser = res.user;
+    toast('Account created!', 'success');
+    showApp();
+  } catch (e) { toast(e.message, 'error'); }
+  finally { setLoading(btn, false); }
+}
+
+// ── NAVIGATION ───────────────────────────────────────────────
+function goPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name.replace('my-','my-'))?.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  event?.currentTarget?.classList.add('active');
+  const titles = {dashboard:'Dashboard',markets:'Markets',trade:'Place Trade','my-trades':'My Trades',withdrawals:'Withdrawal',kyc:'KYC Verification',profile:'Profile'};
+  document.getElementById('topbar-title').textContent = titles[name] || name;
+  if (name === 'dashboard')   loadDashboard();
+  if (name === 'markets')     renderMarkets();
+  if (name === 'my-trades')   loadTrades();
+  if (name === 'withdrawals') loadWithdrawals();
+  if (name === 'kyc')         loadKYC();
+  if (name === 'profile')     loadProfile();
+}
+
+// ── DASHBOARD ────────────────────────────────────────────────
+async function loadDashboard() {
+  try {
+    const res = await api.getDashboard();
+    document.getElementById('db-bal').textContent   = fmtUSD(res.balance);
+    document.getElementById('db-trades').textContent = res.trades.total || 0;
+    document.getElementById('db-open').textContent   = (res.trades.open_count||0)+' open';
+    const pnl = parseFloat(res.trades.total_pnl||0);
+    const pnlEl = document.getElementById('db-pnl');
+    pnlEl.textContent = fmtUSD(Math.abs(pnl));
+    pnlEl.className = 'sc-val ' + (pnl>=0?'up':'dn');
+    const wins = res.trades.wins||0, losses = res.trades.losses||0;
+    const wr = wins+losses>0 ? ((wins/(wins+losses))*100).toFixed(1) : '—';
+    document.getElementById('db-wr').textContent   = 'Win rate '+wr+'%';
+    document.getElementById('db-wds').textContent  = res.withdrawals.total||0;
+    document.getElementById('db-wpend').textContent = (res.withdrawals.pending||0)+' pending';
+    document.getElementById('st-wl').textContent   = wins+' / '+losses;
+    const kycEl = document.getElementById('st-kyc');
+    kycEl.innerHTML = pill(currentUser.kyc_status||'unverified');
+    document.getElementById('kyc-warn').style.display = (currentUser.kyc_status !== 'verified') ? '' : 'none';
+    // Transactions
+    const tbody = document.getElementById('recent-tx-body');
+    if (!res.recent_transactions.length) {
+      tbody.innerHTML = '<tr><td colspan="4" class="empty-state" style="padding:24px;text-align:center;color:var(--muted2)">No transactions yet</td></tr>';
+    } else {
+      tbody.innerHTML = res.recent_transactions.map(t => `
+        <tr><td style="font-family:'Syne',sans-serif">${t.description}</td>
+        <td class="${parseFloat(t.amount)>=0?'up':'dn'}">${fmtUSD(Math.abs(t.amount))}</td>
+        <td>${fmtUSD(t.balance_after)}</td>
+        <td>${ago(t.created_at)}</td></tr>`).join('');
+    }
+  } catch (e) { console.error(e); }
+}
+
+async function refreshBalance() {
+  try {
+    const res = await api.getProfile();
+    currentUser = res.user;
+    saveUser(res.user);
+    updateUserCard();
+    toast('Balance refreshed', 'info');
+    loadDashboard();
+  } catch {}
+}
+
+function updateUserCard() {
+  if (!currentUser) return;
+  document.getElementById('uc-name').textContent = currentUser.name;
+  document.getElementById('uc-bal').textContent  = fmtUSD(currentUser.balance);
+  document.getElementById('uc-kyc').textContent  = 'KYC: ' + (currentUser.kyc_status||'unverified');
+}
+
+// ── MARKETS ──────────────────────────────────────────────────
+async function loadMarkets() {
+  try {
+    const res = await api.getMarkets();
+    allMarkets = res.markets.filter(m => m.status === 'active');
+    renderMarkets();
+    populateMarketSelect();
+    buildTicker();
+  } catch {}
+}
+
+function renderMarkets() {
+  const grid = document.getElementById('market-grid');
+  if (!allMarkets.length) { grid.innerHTML = '<div class="empty-state"><div class="es-icon">📡</div><p>No markets available</p></div>'; return; }
+  grid.innerHTML = allMarkets.map(m => `
+    <div class="market-card" onclick="openTradeFor(${m.id})">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="width:36px;height:36px;border-radius:50%;background:${m.color}22;color:${m.color};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;">${m.icon}</div>
+        <span class="mc-chg ${parseFloat(m.change_24h)>=0?'up':'dn'}">${parseFloat(m.change_24h)>=0?'▲':'▼'} ${Math.abs(m.change_24h)}%</span>
+      </div>
+      <div class="mc-sym" style="margin-top:10px;">${m.symbol}/USDT</div>
+      <div class="mc-name">${m.name}</div>
+      <div class="mc-price">$${parseFloat(m.price).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:m.price<1?6:2})}</div>
+      <div style="font-size:10px;color:var(--muted2);">Vol: ${m.volume_24h}</div>
+    </div>`).join('');
+}
+
+function populateMarketSelect() {
+  const sel = document.getElementById('market-select');
+  sel.innerHTML = '<option value="">— Select Market —</option>' + allMarkets.map(m => `<option value="${m.id}">${m.symbol}/USDT — $${parseFloat(m.price).toLocaleString()}</option>`).join('');
+}
+
+function buildTicker() {
+  const items = [...allMarkets,...allMarkets].map(m => {
+    const up = parseFloat(m.change_24h) >= 0;
+    return `<span style="display:inline-flex;gap:8px;align-items:center;font-family:'JetBrains Mono',monospace;font-size:11px;"><span class="ti-sym">${m.symbol}/USDT</span><span class="ti-p">$${parseFloat(m.price).toLocaleString()}</span><span style="color:${up?'var(--green)':'var(--red)'};">${up?'▲':'▼'} ${Math.abs(m.change_24h)}%</span></span>`;
+  }).join('');
+  document.getElementById('ticker-track').innerHTML = items;
+}
+
+// ── TRADING ───────────────────────────────────────────────────
+function openTradeFor(id) {
+  goPage('trade');
+  document.getElementById('market-select').value = id;
+  onMarketSelect(id);
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+}
+
+function onMarketSelect(id) {
+  selectedMkt = allMarkets.find(m => m.id == id);
+  if (!selectedMkt) return;
+  const p = parseFloat(selectedMkt.price);
+  document.getElementById('trade-pair-title').textContent = selectedMkt.symbol+'/USDT';
+  document.getElementById('trade-pair-price').textContent = '$'+p.toLocaleString()+' · '+(parseFloat(selectedMkt.change_24h)>=0?'▲':'▼')+' '+Math.abs(selectedMkt.change_24h)+'%';
+  document.getElementById('t-open').textContent  = '$'+(p*.99).toFixed(2);
+  document.getElementById('t-high').textContent  = '$'+(p*1.02).toFixed(2);
+  document.getElementById('t-low').textContent   = '$'+(p*.97).toFixed(2);
+  document.getElementById('t-vol').textContent   = selectedMkt.volume_24h;
+  document.getElementById('t-min').textContent   = '$'+selectedMkt.min_trade;
+  document.getElementById('t-max').textContent   = '$'+parseFloat(selectedMkt.max_trade).toLocaleString();
+  document.getElementById('t-fee').textContent   = selectedMkt.fee_percent+'%';
+  document.getElementById('ob-mid').textContent  = '$'+p.toLocaleString();
+  drawTradeChart();
+  renderOrderBook(p);
+  updateTradeBtn();
+}
+
+function setTradeSide(side) {
+  tradeSide = side;
+  document.getElementById('buy-tab').classList.toggle('active', side==='buy');
+  document.getElementById('sell-tab').classList.toggle('active', side==='sell');
+  updateTradeBtn();
+}
+
+function updateTradeBtn() {
+  const btn = document.getElementById('place-trade-btn');
+  btn.textContent = selectedMkt ? `${tradeSide.toUpperCase()} ${selectedMkt.symbol}` : 'Select a Market First';
+  btn.style.background = tradeSide==='buy' ? 'var(--green)' : 'var(--red)';
+  btn.style.color = '#fff';
+}
+
+function setTradePct(pct) {
+  if (!currentUser) return;
+  document.getElementById('trade-amount').value = (parseFloat(currentUser.balance||0)*pct/100).toFixed(2);
+  calcTradeTotal();
+}
+
+function calcTradeTotal() {}
+
+async function doTrade() {
+  if (!selectedMkt) return toast('Please select a market first', 'error');
+  const amount   = parseFloat(document.getElementById('trade-amount').value);
+  const duration = parseInt(document.getElementById('trade-duration').value)||0;
+  if (!amount || amount <= 0) return toast('Please enter a valid amount', 'error');
+  const btn = document.getElementById('place-trade-btn');
+  setLoading(btn, true); btn.dataset.label = btn.textContent;
+  try {
+    await api.placeTrade({ market_id: selectedMkt.id, side: tradeSide, amount, duration_mins: duration });
+    toast('✅ Trade placed successfully!', 'success');
+    document.getElementById('trade-amount').value = '';
+    const res = await api.getProfile();
+    currentUser = res.user; saveUser(res.user); updateUserCard();
+  } catch (e) { toast(e.message, 'error'); }
+  finally { setLoading(btn, false); btn.textContent = `${tradeSide.toUpperCase()} ${selectedMkt?.symbol}`; }
+}
+
+function drawTradeChart() {
+  const canvas = document.getElementById('trade-chart');
+  if (!canvas || !selectedMkt) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth || 500; canvas.height = 180;
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0,0,w,h);
+  let val = parseFloat(selectedMkt.price);
+  const data = Array.from({length:60},()=>{val+=( Math.random()-.48)*val*.005;return Math.max(val*.9,val);});
+  const min = Math.min(...data)*.995, max = Math.max(...data)*1.005;
+  const pts = data.map((v,i)=>({x:i*(w/59),y:h-(v-min)/(max-min)*h}));
+  const color = parseFloat(selectedMkt.change_24h)>=0?'#00e676':'#ff1744';
+  const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,color+'30');g.addColorStop(1,'transparent');
+  ctx.beginPath();ctx.moveTo(0,h);pts.forEach(p=>ctx.lineTo(p.x,p.y));ctx.lineTo(w,h);ctx.closePath();ctx.fillStyle=g;ctx.fill();
+  ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=color;ctx.lineWidth=1.8;ctx.lineJoin='round';ctx.stroke();
+}
+
+function renderOrderBook(price) {
+  const p = parseFloat(price||0);
+  let sh='',bh='';
+  for(let i=8;i>=1;i--){const pr=(p+i*p*.0004).toFixed(p<1?6:2);const q=(Math.random()*3+.1).toFixed(3);const w=Math.random()*70+10;sh+=`<div class="ob-row"><div class="ob-bar" style="background:var(--red);width:${w}%;right:0;"></div><span style="color:var(--red);z-index:1;">${pr}</span><span style="color:var(--muted2);z-index:1;">${q}</span></div>`;}
+  for(let i=1;i<=8;i++){const pr=(p-i*p*.0004).toFixed(p<1?6:2);const q=(Math.random()*3+.1).toFixed(3);const w=Math.random()*70+10;bh+=`<div class="ob-row"><div class="ob-bar" style="background:var(--green);width:${w}%;right:0;"></div><span style="color:var(--green);z-index:1;">${pr}</span><span style="color:var(--muted2);z-index:1;">${q}</span></div>`;}
+  document.getElementById('ob-sell').innerHTML=sh;
+  document.getElementById('ob-buy').innerHTML=bh;
+}
+
+// ── MY TRADES ────────────────────────────────────────────────
+async function loadTrades(status='') {
+  const tbody = document.getElementById('trades-body');
+  tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted2);padding:24px;">Loading...</td></tr>';
+  try {
+    const res = await api.getTrades(status);
+    if (!res.trades.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted2);padding:24px;">No trades found</td></tr>'; return; }
+    tbody.innerHTML = res.trades.map(t => {
+      const pnl = parseFloat(t.profit_loss||0);
+      return `<tr>
+        <td style="font-family:'Syne',sans-serif;font-weight:700;">${t.pair}</td>
+        <td><span class="pill ${t.side==='buy'?'pill-green':'pill-red'}">${t.side.toUpperCase()}</span></td>
+        <td>${fmtUSD(t.amount)}</td>
+        <td>$${parseFloat(t.entry_price).toLocaleString()}</td>
+        <td class="${pnl>=0?'up':'dn'}">${pnl!==0?(pnl>0?'+':'')+fmtUSD(pnl):'—'}</td>
+        <td>${pill(t.outcome||'pending')}</td>
+        <td>${pill(t.status)}</td>
+        <td>${ago(t.created_at)}</td></tr>`;
+    }).join('');
+  } catch (e) { tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--red);padding:24px;">${e.message}</td></tr>`; }
+}
+
+// ── WITHDRAWALS ──────────────────────────────────────────────
+async function loadWithdrawals() {
+  const wrap = document.getElementById('wd-form-wrap');
+  const warn = document.getElementById('kyc-required-warn');
+  try {
+    const res = await api.getProfile();
+    currentUser = res.user; saveUser(res.user); updateUserCard();
+    document.getElementById('wd-avail').textContent = fmtUSD(res.user.balance);
+    const kycOk = res.user.kyc_status === 'verified';
+    warn.style.display = kycOk ? 'none' : '';
+    document.getElementById('wd-btn').disabled = !kycOk;
+    const wdRes = await api.getWithdrawals();
+    const hist = document.getElementById('wd-history');
+    if (!wdRes.withdrawals.length) { hist.innerHTML = '<div class="empty-state"><div class="es-icon">📭</div><p>No withdrawal history</p></div>'; return; }
+    hist.innerHTML = wdRes.withdrawals.map(w => `
+      <div style="padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;font-size:12px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+          <span style="font-weight:700;">${fmtUSD(w.amount)} ${w.asset}</span>${pill(w.status)}
+        </div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted2);">${w.network} · ${ago(w.created_at)}</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted2);word-break:break-all;margin-top:2px;">${w.admin_changed_wallet||w.wallet_address}</div>
+        ${w.admin_note?`<div style="font-size:10px;color:#f59e0b;margin-top:4px;">Note: ${w.admin_note}</div>`:''}
+      </div>`).join('');
+  } catch (e) { console.error(e); }
+}
+
+async function doWithdraw() {
+  const btn = document.getElementById('wd-btn');
+  const d = {
+    asset: document.getElementById('wd-asset').value,
+    network: document.getElementById('wd-network').value,
+    wallet_address: document.getElementById('wd-wallet').value.trim(),
+    amount: document.getElementById('wd-amount').value
+  };
+  if (!d.wallet_address || !d.amount) return toast('Please fill all fields', 'error');
+  setLoading(btn, true); btn.dataset.label = 'Submit Withdrawal Request';
+  try {
+    await api.requestWithdrawal(d);
+    toast('✅ Withdrawal request submitted!', 'success');
+    document.getElementById('wd-wallet').value = '';
+    document.getElementById('wd-amount').value = '';
+    loadWithdrawals();
+  } catch (e) { toast(e.message, 'error'); }
+  finally { setLoading(btn, false); }
+}
+
+// ── KYC ──────────────────────────────────────────────────────
+function onFileChange(boxId, input) {
+  const box = document.getElementById(boxId);
+  const txt = box.querySelector('.ub-txt');
+  if (input.files[0]) txt.textContent = '✅ '+input.files[0].name;
+}
+
+async function loadKYC() {
+  const info = document.getElementById('kyc-info');
+  try {
+    const res = await api.getKYC();
+    const ks  = res.kyc_status || 'unverified';
+    const banner = document.getElementById('kyc-status-banner');
+    const colors = {pending:'rgba(245,158,11,.1)',verified:'rgba(0,230,118,.1)',rejected:'rgba(255,23,68,.1)',unverified:'rgba(78,99,128,.1)'};
+    const texts  = {pending:'⏳ Under review',verified:'✅ Verified',rejected:'❌ Rejected',unverified:'Not submitted'};
+    banner.style.display='';
+    banner.style.background = colors[ks]||colors.unverified;
+    banner.style.border = `1px solid ${ks==='verified'?'rgba(0,230,118,.2)':ks==='rejected'?'rgba(255,23,68,.2)':'rgba(245,158,11,.2)'}`;
+    banner.style.color = ks==='verified'?'var(--green)':ks==='rejected'?'var(--red)':'#f59e0b';
+    banner.textContent = texts[ks];
+    info.innerHTML = `
+      <div style="font-size:12px;display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted2)">Status</span>${pill(ks)}</div>
+        ${res.kyc?`<div style="display:flex;justify-content:space-between;"><span style="color:var(--muted2)">Document</span><span style="font-family:'JetBrains Mono',monospace;font-size:11px;">${res.kyc.document_type}</span></div>
+        <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted2)">Submitted</span><span style="font-family:'JetBrains Mono',monospace;font-size:11px;">${ago(res.kyc.submitted_at)}</span></div>
+        ${res.kyc.admin_note?`<div style="background:rgba(255,23,68,.08);border:1px solid rgba(255,23,68,.2);border-radius:8px;padding:8px;font-size:11px;color:var(--red);">Admin note: ${res.kyc.admin_note}</div>`:''}`:
+        '<div style="color:var(--muted2);font-size:12px;">No documents submitted yet.</div>'}
+      </div>`;
+  } catch {}
+}
+
+async function doKYC() {
+  const btn = document.getElementById('kyc-btn');
+  const front  = document.getElementById('f-front').files[0];
+  const selfie = document.getElementById('f-selfie').files[0];
+  if (!front || !selfie) return toast('Document front and selfie are required', 'error');
+  const fd = new FormData();
+  fd.append('document_type', document.getElementById('kyc-doctype').value);
+  fd.append('document_front', front);
+  if (document.getElementById('f-back').files[0]) fd.append('document_back', document.getElementById('f-back').files[0]);
+  fd.append('selfie', selfie);
+  setLoading(btn, true); btn.dataset.label = 'Submit for Verification';
+  try {
+    await api.submitKYC(fd);
+    toast('✅ KYC submitted successfully!', 'success');
+    loadKYC();
+  } catch (e) { toast(e.message, 'error'); }
+  finally { setLoading(btn, false); }
+}
+
+// ── PROFILE ──────────────────────────────────────────────────
+async function loadProfile() {
+  try {
+    const res = await api.getProfile();
+    currentUser = res.user; saveUser(res.user); updateUserCard();
+    document.getElementById('p-name').value    = res.user.name||'';
+    document.getElementById('p-email').value   = res.user.email||'';
+    document.getElementById('p-phone').value   = res.user.phone||'';
+    document.getElementById('p-country').value = res.user.country||'';
+  } catch {}
+}
+async function doProfile() {
+  const btn = document.getElementById('profile-btn');
+  setLoading(btn, true); btn.dataset.label = 'Save Changes';
+  try {
+    await api.updateProfile({ name:document.getElementById('p-name').value, phone:document.getElementById('p-phone').value, country:document.getElementById('p-country').value });
+    toast('✅ Profile updated!', 'success');
+    loadProfile();
+  } catch (e) { toast(e.message,'error'); }
+  finally { setLoading(btn, false); }
+}
+async function doPassword() {
+  const btn = document.getElementById('pass-btn');
+  const np = document.getElementById('cp-new').value;
+  if (np !== document.getElementById('cp-conf').value) return toast('Passwords do not match','error');
+  setLoading(btn, true); btn.dataset.label = 'Change Password';
+  try {
+    await api.changePassword({ current_password:document.getElementById('cp-curr').value, new_password:np });
+    toast('✅ Password changed!','success');
+    document.getElementById('cp-curr').value='';document.getElementById('cp-new').value='';document.getElementById('cp-conf').value='';
+  } catch (e) { toast(e.message,'error'); }
+  finally { setLoading(btn, false); }
+}
+
+// ── ORDERBOOK LIVE UPDATE ─────────────────────────────────────
+setInterval(()=>{ if(selectedMkt) renderOrderBook(selectedMkt.price); },2500);
+</script>
+</body>
+</html>
